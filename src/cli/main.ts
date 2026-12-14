@@ -16,6 +16,7 @@ import { parseArgs } from "node:util";
 import { buildHotspots, type Progress } from "../pipeline/pipeline.js";
 import { decodePng, encodePng } from "../pipeline/png.js";
 import { fakeProviders } from "../providers/fake.js";
+import { LlamaTextAnalyst } from "../providers/llm-analyst.js";
 import {
   GroundedSamSegmenter,
   GroundingDinoLocator,
@@ -55,15 +56,13 @@ function pickProviders(real: boolean): Providers {
     process.exit(1);
   }
 
-  // The analyst stays fake here: proposing phrases is a plain LLM call and
-  // swapping it is a one-line change, while detection and segmentation are the
-  // parts that actually need a hosted model.
   // Grounded SAM needs the object name, which only becomes known per
   // candidate. The wrapper rebinds it for each segment call, so the pipeline
   // can keep treating segmentation as a plain capability.
   const groundedSam = new GroundedSamSegmenter(token);
   return {
     ...fakeProviders(),
+    analyst: new LlamaTextAnalyst(token),
     locator: {
       id: "replicate:grounding-dino",
       locate: (input) => {
