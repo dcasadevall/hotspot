@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T20:21:39.142Z",
+  "generatedAt": "2026-12-14T20:47:27.574Z",
   "providers": {
     "analysis": "replicate:llama-3-8b-instruct",
     "location": "replicate:grounding-dino",
@@ -10,7 +10,7 @@
     {
       "targetObject": "astrolabe",
       "phrase": "The astrolabe let a navigator measure the angle between the horizon and a star",
-      "explainer": "An ancient astronomical instrument used to measure the position of celestial bodies",
+      "explainer": "A navigational instrument used to measure the angle between the horizon and a star",
       "bounds": {
         "x": 413,
         "y": 230,
@@ -38,5 +38,11 @@
       "glow": "1-nautical-chart-glow.png"
     }
   ],
-  "rejected": []
+  "rejected": [
+    {
+      "targetObject": "table",
+      "reason": "mask_too_small",
+      "detail": "covers 0.00% of the frame"
+    }
+  ]
 }

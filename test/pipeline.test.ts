@@ -188,31 +188,61 @@ test("a low-confidence detection is dropped", async () => {
   assert.ok(result.rejected.every((r) => r.reason === "low_detection_score"));
 });
 
-test("inpainting changes only the masked pixels", async () => {
+/**
+ * The highlight must keep the object recognisable. This is the test that would
+ * have caught the original mistake: generative inpainting replaced a detailed
+ * astrolabe with a plain glowing sphere, and nothing in the suite objected,
+ * because the dimensions and the manifest were all correct.
+ */
+test("the highlight lifts the object and dims the rest", async () => {
   const image = blankImage();
-  const providers = fakeProviders();
-  const result = await buildHotspots({ text: LESSON, image }, providers, {
+  const result = await buildHotspots({ text: LESSON, image }, fakeProviders(), {
     maxHotspots: 1,
   });
 
   assert.equal(result.hotspots.length, 1);
   const { mask, glowLayer } = result.hotspots[0];
 
-  let changedInside = 0;
+  let insideBrighter = 0;
+  let outsideDimmer = 0;
   for (let i = 0; i < mask.data.length; i++) {
     const p = i * 4;
-    const changed =
-      glowLayer.pixels[p] !== image.pixels[p] ||
-      glowLayer.pixels[p + 1] !== image.pixels[p + 1] ||
-      glowLayer.pixels[p + 2] !== image.pixels[p + 2];
-
     if (mask.data[i] > 127) {
-      if (changed) changedInside++;
-    } else {
-      assert.ok(!changed, `pixel ${i} outside the mask was repainted`);
+      if (glowLayer.pixels[p + 1] >= image.pixels[p + 1]) insideBrighter++;
+    } else if (glowLayer.pixels[p + 1] < image.pixels[p + 1]) {
+      outsideDimmer++;
     }
   }
-  assert.ok(changedInside > 0, "nothing inside the mask was repainted");
+
+  assert.ok(insideBrighter > 0, "the object should not be darker than it was");
+  assert.ok(outsideDimmer > 0, "the surroundings should be pushed back");
+});
+
+test("the highlight preserves the object's own structure", async () => {
+  // A scene with visible detail inside the masked region: if the highlight
+  // flattened it, the variation would disappear.
+  const width = 320;
+  const height = 200;
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    const v = (i * 37) % 200;
+    pixels.set([v, v, v, 255], i * 4);
+  }
+  const detailed: ImageRef = { width, height, pixels };
+
+  const result = await buildHotspots({ text: LESSON, image: detailed }, fakeProviders(), {
+    maxHotspots: 1,
+  });
+  const { mask, glowLayer } = result.hotspots[0];
+
+  const values = new Set<number>();
+  for (let i = 0; i < mask.data.length; i++) {
+    if (mask.data[i] > 127) values.add(glowLayer.pixels[i * 4]);
+  }
+  assert.ok(
+    values.size > 10,
+    `the object was flattened to ${values.size} distinct values; its detail must survive`,
+  );
 });
 
 test("the fakes are deterministic", async () => {

@@ -66,7 +66,7 @@ Every model is reached through a capability interface, never a vendor SDK:
 | `TextAnalyst` | phrase extraction | *(LLM call — one line to swap)* |
 | `ObjectLocator` | seeded boxes | `replicate:grounding-dino` |
 | `Segmenter` | inscribed ellipse | `replicate:segment-anything` |
-| `Inpainter` | tint the mask | `replicate:sd-inpainting` |
+| `Inpainter` | tint the mask | `replicate:sd-inpainting` *(opt-in)* |
 
 The fakes are not stubs that return empty values — they do a real, if crude,
 job, so the pipeline follows the same branches it would in production,
@@ -89,6 +89,15 @@ pixels, that progress never runs backwards, and that the PNG codec round-trips
 byte for byte including alpha.
 
 ## Choices worth explaining
+
+**The highlight is derived from the mask, not generated.** The obvious design
+is to ask an inpainting model for "the same object, glowing". It does not work:
+a generative model re-imagines the region rather than relighting it. A detailed
+brass astrolabe came back as a featureless glowing sphere; a microscope came
+back as a white tube with scribbles on it. The object the reader pointed at has
+to survive being highlighted, so the default lifts the masked pixels and dims
+the rest — deterministic, free, instant, and it keeps every detail. `--real`
+still wires the inpainter up for anyone who wants it (`useInpainter: true`).
 
 **The inpainting mask is inverted on the way out.** Most inpainting endpoints
 repaint the *white* region, and these masks mark the object in white. Passing

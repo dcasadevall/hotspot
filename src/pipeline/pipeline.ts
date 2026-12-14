@@ -21,6 +21,7 @@
  * know which model is busy.
  */
 
+import { buildHighlight } from "./highlight.js";
 import {
   maskBounds,
   maskCoverage,
@@ -85,8 +86,14 @@ export interface PipelineOptions {
   maxCandidates?: number;
   /** How many hotspots to actually build. */
   maxHotspots?: number;
-  /** What to ask the inpainter for. */
+  /** What to ask the inpainter for, when one is used. */
   glowPrompt?: string;
+  /**
+   * Generate the highlight with the inpainting model instead of deriving it
+   * from the mask. Off by default: generative inpainting replaces the object
+   * rather than relighting it.
+   */
+  useInpainter?: boolean;
   onProgress?: (p: Progress) => void;
 }
 
@@ -100,6 +107,7 @@ const DEFAULTS = {
   maxHotspots: 3,
   glowPrompt:
     "the same object, softly glowing with a warm rim light, crisp outline, otherwise identical",
+  useInpainter: false,
 } satisfies Required<
   Omit<PipelineOptions, "onProgress">
 >;
@@ -197,13 +205,22 @@ export async function buildHotspots(
       continue;
     }
 
-    // 4. Repaint just those pixels.
+    // 4. Light it up.
+    //
+    // By default this is derived from the mask and the original pixels, not
+    // generated. Asking an inpainting model for "the same object, glowing"
+    // re-imagines the region instead of relighting it: a detailed astrolabe
+    // came back as a plain glowing sphere, and a microscope as a white tube
+    // with scribbles. The object the reader pointed at must survive the
+    // highlight, so an inpainter is opt-in rather than the default.
     report("inpainting", base + span * 0.7, `lighting up "${candidate.targetObject}"`);
-    const glowLayer = await providers.inpainter.inpaint({
-      image: input.image,
-      mask,
-      prompt: opts.glowPrompt,
-    });
+    const glowLayer = opts.useInpainter
+      ? await providers.inpainter.inpaint({
+          image: input.image,
+          mask,
+          prompt: opts.glowPrompt,
+        })
+      : buildHighlight(input.image, mask);
 
     // The glow layer gets stacked over the original, so a different size is
     // not a cosmetic difference — it stretches the picture the moment it is
