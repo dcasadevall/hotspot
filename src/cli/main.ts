@@ -9,7 +9,7 @@
  * pay for anything.
  */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -106,6 +106,15 @@ async function main() {
   const image = decodePng(await readFile(values.image));
   const outDir = values.out!;
   await mkdir(outDir, { recursive: true });
+
+  // Clear previous output. A run that finds different objects leaves the old
+  // files behind otherwise, and a stale mask or glow layer sitting next to a
+  // fresh manifest is worse than no output: it looks current and is not.
+  for (const name of await readdir(outDir)) {
+    if (name.endsWith(".png") || name === "hotspots.json") {
+      await unlink(join(outDir, name));
+    }
+  }
 
   let lastStage = "";
   const onProgress = (p: Progress) => {
