@@ -106,7 +106,7 @@ to be read.
 
 ## Licence
 
-MIT © Daniel Casadevall Pino
+MIT © Daniel Casadevall
 
 Part of the work at [concurrent-minds.dev](https://concurrent-minds.dev) —
 real-time systems and AI generation pipelines.
