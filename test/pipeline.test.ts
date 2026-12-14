@@ -240,3 +240,42 @@ test("the segmenter stays inside the image when the box overflows it", async () 
   });
   assert.equal(mask.data.length, 64 * 64);
 });
+
+/**
+ * The glow layer is stacked over the original in the browser, so it must be
+ * exactly the same size. A real inpainting endpoint returned 512x512 for a
+ * 1024x768 input, which stretched the picture the moment it faded in.
+ */
+test("a glow layer is always the size of the image it came from", async () => {
+  const image = blankImage(640, 360);
+
+  // An inpainter that ignores the input size, like the real one does.
+  const squareInpainter = {
+    id: "test:square",
+    async inpaint(): Promise<ImageRef> {
+      return {
+        width: 512,
+        height: 512,
+        pixels: new Uint8ClampedArray(512 * 512 * 4),
+      };
+    },
+  };
+
+  const result = await buildHotspots({ text: LESSON, image }, {
+    ...fakeProviders(),
+    inpainter: squareInpainter,
+  }, { maxHotspots: 1 });
+
+  // Either the provider resized it, or the pipeline refused it. What must
+  // never happen is a hotspot shipping with a mismatched layer.
+  for (const hotspot of result.hotspots) {
+    assert.equal(hotspot.glowLayer.width, image.width, "glow width must match source");
+    assert.equal(hotspot.glowLayer.height, image.height, "glow height must match source");
+  }
+  if (result.hotspots.length === 0) {
+    assert.ok(
+      result.rejected.some((r) => r.reason === "glow_size_mismatch"),
+      "a mismatched glow layer must be rejected with a reason",
+    );
+  }
+});

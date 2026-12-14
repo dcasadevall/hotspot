@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T19:48:45.417Z",
+  "generatedAt": "2026-12-14T20:21:39.142Z",
   "providers": {
     "analysis": "replicate:llama-3-8b-instruct",
     "location": "replicate:grounding-dino",
@@ -10,7 +10,7 @@
     {
       "targetObject": "astrolabe",
       "phrase": "The astrolabe let a navigator measure the angle between the horizon and a star",
-      "explainer": "An ancient astronomical instrument used for navigation",
+      "explainer": "An ancient astronomical instrument used to measure the position of celestial bodies",
       "bounds": {
         "x": 413,
         "y": 230,
@@ -25,7 +25,7 @@
     {
       "targetObject": "nautical chart",
       "phrase": "A nautical chart spread across the table recorded the coast as it was then believed to be",
-      "explainer": "A map of the sea and its features",
+      "explainer": "A map showing the coastline and navigational information",
       "bounds": {
         "x": 88,
         "y": 230,

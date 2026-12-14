@@ -237,6 +237,32 @@ export class StableDiffusionInpainter implements Inpainter {
     })) as string | string[];
 
     const url = Array.isArray(output) ? output[0] : output;
-    return fetchImage(url);
+    const painted = await fetchImage(url);
+
+    // Inpainting endpoints return their own working resolution — this one
+    // hands back 512x512 whatever it was given. A glow layer that is not the
+    // size of the image it came from no longer lines up with the mask that
+    // produced it, so stacking it over the original visibly stretches the
+    // picture. The capability contract is "same pixels, one object repainted",
+    // so restoring the original dimensions belongs here, not in every caller.
+    if (painted.width === image.width && painted.height === image.height) {
+      return painted;
+    }
+    return resize(painted, image.width, image.height);
   }
+}
+
+/** Resamples to exact dimensions, preserving the original aspect. */
+async function resize(image: ImageRef, width: number, height: number): Promise<ImageRef> {
+  const png = encodePng(image);
+  const { data, info } = await sharp(png)
+    .resize(width, height, { fit: "fill" })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return {
+    width: info.width,
+    height: info.height,
+    pixels: new Uint8ClampedArray(data),
+  };
 }

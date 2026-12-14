@@ -47,7 +47,8 @@ export type RejectionReason =
   | "low_detection_score"
   | "mask_too_small"
   | "mask_too_large"
-  | "mask_empty";
+  | "mask_empty"
+  | "glow_size_mismatch";
 
 export interface Hotspot {
   candidate: HotspotCandidate;
@@ -203,6 +204,23 @@ export async function buildHotspots(
       mask,
       prompt: opts.glowPrompt,
     });
+
+    // The glow layer gets stacked over the original, so a different size is
+    // not a cosmetic difference — it stretches the picture the moment it is
+    // shown. Hosted inpainters really do return their own working resolution
+    // (one hands back 512x512 whatever it is given), so the invariant is
+    // enforced here rather than trusted from each provider.
+    if (
+      glowLayer.width !== input.image.width ||
+      glowLayer.height !== input.image.height
+    ) {
+      rejected.push({
+        candidate,
+        reason: "glow_size_mismatch",
+        detail: `inpainter returned ${glowLayer.width}x${glowLayer.height}, expected ${input.image.width}x${input.image.height}`,
+      });
+      continue;
+    }
 
     hotspots.push({
       candidate,
