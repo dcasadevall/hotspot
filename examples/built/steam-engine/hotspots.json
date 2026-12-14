@@ -1,0 +1,27 @@
+{
+  "generatedAt": "2026-12-14T19:49:39.345Z",
+  "providers": {
+    "analysis": "replicate:llama-3-8b-instruct",
+    "location": "replicate:grounding-dino",
+    "segmentation": "replicate:grounded-sam",
+    "inpainting": "replicate:sd-inpainting"
+  },
+  "hotspots": [],
+  "rejected": [
+    {
+      "targetObject": "flywheel",
+      "reason": "mask_too_small",
+      "detail": "covers 0.02% of the frame"
+    },
+    {
+      "targetObject": "piston",
+      "reason": "mask_too_small",
+      "detail": "covers 0.02% of the frame"
+    },
+    {
+      "targetObject": "connecting rod",
+      "reason": "mask_too_small",
+      "detail": "covers 0.02% of the frame"
+    }
+  ]
+}

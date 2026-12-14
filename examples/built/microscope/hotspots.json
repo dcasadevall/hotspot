@@ -1,0 +1,57 @@
+{
+  "generatedAt": "2026-12-14T19:49:14.560Z",
+  "providers": {
+    "analysis": "replicate:llama-3-8b-instruct",
+    "location": "replicate:grounding-dino",
+    "segmentation": "replicate:grounded-sam",
+    "inpainting": "replicate:sd-inpainting"
+  },
+  "hotspots": [
+    {
+      "targetObject": "compound microscope",
+      "phrase": "A compound microscope",
+      "explainer": "A device that gathers light through a series of lenses",
+      "bounds": {
+        "x": 276,
+        "y": 23,
+        "width": 471,
+        "height": 711
+      },
+      "coverage": 0.1938,
+      "detectionScore": 0.867,
+      "mask": "0-compound-microscope-mask.png",
+      "glow": "0-compound-microscope-glow.png"
+    },
+    {
+      "targetObject": "specimen jar",
+      "phrase": "The specimen jar beside it",
+      "explainer": "A container holding samples",
+      "bounds": {
+        "x": 15,
+        "y": 508,
+        "width": 190,
+        "height": 205
+      },
+      "coverage": 0.0424,
+      "detectionScore": 0.789,
+      "mask": "1-specimen-jar-mask.png",
+      "glow": "1-specimen-jar-glow.png"
+    },
+    {
+      "targetObject": "slide",
+      "phrase": "mounted on a slide",
+      "explainer": "A thin piece of glass for holding a sample",
+      "bounds": {
+        "x": 276,
+        "y": 23,
+        "width": 471,
+        "height": 711
+      },
+      "coverage": 0.1937,
+      "detectionScore": 0.34,
+      "mask": "2-slide-mask.png",
+      "glow": "2-slide-glow.png"
+    }
+  ],
+  "rejected": []
+}
