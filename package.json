@@ -1,0 +1,23 @@
+{
+  "name": "hotspot",
+  "version": "0.1.0",
+  "description": "Turn a generated image into an interactive one: find the object worth highlighting, mask it precisely, and light it up.",
+  "main": "index.js",
+  "directories": {
+    "example": "examples",
+    "test": "test"
+  },
+  "scripts": {
+    "test": "tsc && node --test --experimental-strip-types test/*.test.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
