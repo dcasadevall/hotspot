@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T21:16:30.282Z",
+  "generatedAt": "2026-12-14T21:30:07.162Z",
   "providers": {
     "analysis": "replicate:llama-3-8b-instruct",
     "location": "replicate:grounding-dino",
@@ -10,7 +10,7 @@
     {
       "targetObject": "compound microscope",
       "phrase": "A compound microscope",
-      "explainer": "Examines a specimen up close",
+      "explainer": "Examine the intricate lenses and mechanisms of a compound microscope",
       "bounds": {
         "x": 276,
         "y": 23,
@@ -25,7 +25,7 @@
     {
       "targetObject": "specimen jar",
       "phrase": "The specimen jar beside it",
-      "explainer": "Holds samples waiting to be mounted",
+      "explainer": "Observe the glass container holding samples waiting to be mounted",
       "bounds": {
         "x": 15,
         "y": 508,
@@ -36,22 +36,18 @@
       "detectionScore": 0.789,
       "mask": "1-specimen-jar-mask.png",
       "glow": "1-specimen-jar-glow.png"
+    }
+  ],
+  "rejected": [
+    {
+      "targetObject": "lenses",
+      "reason": "duplicate_region",
+      "detail": "covers 100% of \"compound microscope\" — not a distinct object"
     },
     {
       "targetObject": "specimen",
-      "phrase": "a specimen",
-      "explainer": "Waiting to be mounted on a slide",
-      "bounds": {
-        "x": 15,
-        "y": 23,
-        "width": 732,
-        "height": 711
-      },
-      "coverage": 0.2362,
-      "detectionScore": 0.6,
-      "mask": "2-specimen-mask.png",
-      "glow": "2-specimen-glow.png"
+      "reason": "duplicate_region",
+      "detail": "covers 100% of \"compound microscope\" — not a distinct object"
     }
-  ],
-  "rejected": []
+  ]
 }

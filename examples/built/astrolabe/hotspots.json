@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T21:16:08.315Z",
+  "generatedAt": "2026-12-14T21:29:32.535Z",
   "providers": {
     "analysis": "replicate:llama-3-8b-instruct",
     "location": "replicate:grounding-dino",
@@ -10,7 +10,7 @@
     {
       "targetObject": "astrolabe",
       "phrase": "The astrolabe let a navigator measure the angle between the horizon and a star, and from that angle work out latitude.",
-      "explainer": "A navigational instrument used to measure the angle between the horizon and a star.",
+      "explainer": "An ancient astronomical instrument used to measure the position of celestial bodies.",
       "bounds": {
         "x": 413,
         "y": 230,
@@ -21,22 +21,13 @@
       "detectionScore": 0.772,
       "mask": "0-astrolabe-mask.png",
       "glow": "0-astrolabe-glow.png"
-    },
-    {
-      "targetObject": "nautical chart",
-      "phrase": "A nautical chart spread across the table recorded the coast as it was then believed to be.",
-      "explainer": "A chart used to navigate the ocean, showing the coastline and other important features.",
-      "bounds": {
-        "x": 88,
-        "y": 230,
-        "width": 799,
-        "height": 478
-      },
-      "coverage": 0.1857,
-      "detectionScore": 0.541,
-      "mask": "1-nautical-chart-mask.png",
-      "glow": "1-nautical-chart-glow.png"
     }
   ],
-  "rejected": []
+  "rejected": [
+    {
+      "targetObject": "nautical chart",
+      "reason": "duplicate_region",
+      "detail": "covers 100% of \"astrolabe\" — not a distinct object"
+    }
+  ]
 }

@@ -25,7 +25,11 @@ export interface HighlightOptions {
   rim?: number;
 }
 
-const DEFAULTS = { lift: 1.3, dim: 0.45, rim: 2 } satisfies Required<HighlightOptions>;
+// lift is modest on purpose. 1.3 clipped already-bright subjects (polished
+// brass, a lit dial) to flat white and destroyed exactly the detail that makes
+// the object recognisable. Most of the separation should come from dimming the
+// surroundings, which cannot clip.
+const DEFAULTS = { lift: 1.08, dim: 0.42, rim: 2 } satisfies Required<HighlightOptions>;
 
 /**
  * Returns the image with the masked object lifted and the rest dimmed.

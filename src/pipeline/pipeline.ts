@@ -49,7 +49,8 @@ export type RejectionReason =
   | "mask_too_small"
   | "mask_too_large"
   | "mask_empty"
-  | "glow_size_mismatch";
+  | "glow_size_mismatch"
+  | "duplicate_region";
 
 export interface Hotspot {
   candidate: HotspotCandidate;
@@ -205,6 +206,22 @@ export async function buildHotspots(
       continue;
     }
 
+    // Two hotspots that resolve to the same pixels are not two hotspots. The
+    // segmenter is text-grounded, so a broad term can swallow a specific one:
+    // "nautical chart" came back containing 100% of the astrolabe, and hovering
+    // the chart lit the instrument instead. Whichever was accepted first wins,
+    // and candidates are ordered by confidence, so the better-detected object
+    // keeps its pixels.
+    const swallowed = hotspots.find((existing) => overlapFraction(existing.mask, mask) > 0.9);
+    if (swallowed) {
+      rejected.push({
+        candidate,
+        reason: "duplicate_region",
+        detail: `covers ${(overlapFraction(swallowed.mask, mask) * 100).toFixed(0)}% of "${swallowed.candidate.targetObject}" — not a distinct object`,
+      });
+      continue;
+    }
+
     // 4. Light it up.
     //
     // By default this is derived from the mask and the original pixels, not
@@ -260,4 +277,16 @@ function providerIds(providers: Providers): Record<Stage, string> {
     segmentation: providers.segmenter.id,
     inpainting: providers.inpainter.id,
   };
+}
+
+/** What fraction of `inner` lies inside `outer`. */
+function overlapFraction(inner: Mask, outer: Mask): number {
+  let innerCount = 0;
+  let shared = 0;
+  for (let i = 0; i < inner.data.length; i++) {
+    if (inner.data[i] <= 127) continue;
+    innerCount++;
+    if (outer.data[i] > 127) shared++;
+  }
+  return innerCount === 0 ? 0 : shared / innerCount;
 }

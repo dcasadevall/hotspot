@@ -309,3 +309,67 @@ test("a glow layer is always the size of the image it came from", async () => {
     );
   }
 });
+
+/**
+ * A text-grounded segmenter can return a broad region that contains a narrower
+ * one: "nautical chart" came back holding 100% of the astrolabe, so hovering
+ * the chart lit the instrument. Two hotspots over the same pixels are not two
+ * hotspots.
+ */
+test("a region that swallows an accepted one is rejected", async () => {
+  const image = blankImage(320, 200);
+
+  // Every call returns the same mask, so the second candidate is a duplicate
+  // of the first by construction.
+  const identical: Segmenter = {
+    id: "test:identical",
+    async segment({ image: img }: { image: ImageRef; box: Box }): Promise<Mask> {
+      const data = new Uint8ClampedArray(img.width * img.height);
+      for (let y = 40; y < 120; y++) {
+        for (let x = 40; x < 160; x++) data[y * img.width + x] = 255;
+      }
+      return { width: img.width, height: img.height, data };
+    },
+  };
+
+  const result = await buildHotspots({ text: LESSON, image }, {
+    ...fakeProviders(),
+    segmenter: identical,
+  }, { maxHotspots: 3 });
+
+  assert.equal(result.hotspots.length, 1, "only the first of the identical regions should survive");
+  assert.ok(
+    result.rejected.some((r) => r.reason === "duplicate_region"),
+    `expected duplicate_region, got ${JSON.stringify(result.rejected.map((r) => r.reason))}`,
+  );
+});
+
+test("the highlight does not clip bright subjects to white", async () => {
+  // A deliberately bright scene: a naive lift would saturate it flat.
+  const width = 200;
+  const height = 150;
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    const v = 200 + (i % 40); // bright, but still varied
+    pixels.set([v, v, v, 255], i * 4);
+  }
+
+  const result = await buildHotspots(
+    { text: LESSON, image: { width, height, pixels } },
+    fakeProviders(),
+    { maxHotspots: 1 },
+  );
+  const { mask, glowLayer } = result.hotspots[0];
+
+  let saturated = 0;
+  let total = 0;
+  for (let i = 0; i < mask.data.length; i++) {
+    if (mask.data[i] <= 127) continue;
+    total++;
+    if (glowLayer.pixels[i * 4] === 255) saturated++;
+  }
+  assert.ok(
+    saturated / total < 0.5,
+    `${((saturated / total) * 100).toFixed(0)}% of the object clipped to pure white`,
+  );
+});
