@@ -18,7 +18,29 @@ import type {
   ObjectLocator,
   Segmenter,
 } from "./capabilities.js";
-import { decodePng, encodePng } from "../pipeline/png.js";
+import sharp from "sharp";
+import { encodePng } from "../pipeline/png.js";
+
+/**
+ * Decodes whatever a model hands back.
+ *
+ * Replicate models return JPEG as often as PNG — grounded_sam returns .jpg —
+ * so the response format is not ours to assume. sharp normalises it to raw
+ * RGBA; the hand-written codec stays for *writing* PNGs, where the format is
+ * our choice.
+ */
+async function fetchImage(url: string): Promise<ImageRef> {
+  const bytes = Buffer.from(await (await fetch(url)).arrayBuffer());
+  const { data, info } = await sharp(bytes)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return {
+    width: info.width,
+    height: info.height,
+    pixels: new Uint8ClampedArray(data),
+  };
+}
 
 const API = "https://api.replicate.com/v1/predictions";
 
@@ -115,26 +137,55 @@ export class GroundingDinoLocator implements ObjectLocator {
   }
 }
 
-/** Segment Anything: a box in, a pixel-accurate mask out. */
-export class SamSegmenter implements Segmenter {
-  readonly id = "replicate:segment-anything";
+/**
+ * Grounded SAM: a text prompt in, a pixel mask out.
+ *
+ * This model does grounding and segmentation in one call, which is both
+ * cheaper and less fragile than chaining a detector to a segmenter and hoping
+ * the box survives the handoff. The pipeline still models them as two
+ * capabilities, because they are two ideas; this provider just happens to
+ * answer both.
+ *
+ * Its several outputs are orderings of the same result. The last entry is the
+ * plain mask, which is what we want.
+ */
+export class GroundedSamSegmenter implements Segmenter {
+  readonly id = "replicate:grounded-sam";
 
   constructor(
     private readonly token: string,
-    private readonly version = "6b2411b8dbd0a5e9b4e0b5e3b4c3f9c6b63f5c3d4e5f6a7b8c9d0e1f2a3b4c5d",
+    private readonly version = "ee871c19efb1941f55f66a3d7d960428c8a5afcb77449547fe8e5a3ab9ebc21c",
+    private readonly targetObject = "",
   ) {}
 
+  /** Returns a copy bound to one object name, since the model needs the text. */
+  for(targetObject: string): GroundedSamSegmenter {
+    return new GroundedSamSegmenter(this.token, this.version, targetObject);
+  }
+
   async segment({ image, box }: { image: ImageRef; box: Box }): Promise<Mask> {
+    void box; // this model grounds from text, not from a box
+
     const output = (await runPrediction(this.token, this.version, {
       image: `data:image/png;base64,${encodePng(image).toString("base64")}`,
-      box: [box.x, box.y, box.x + box.width, box.y + box.height],
-    })) as string | string[];
+      mask_prompt: this.targetObject,
+      negative_mask_prompt: "background, wall, floor, sky, table",
+      adjustment_factor: 0,
+    })) as string[];
 
-    const url = Array.isArray(output) ? output[0] : output;
-    const png = Buffer.from(await (await fetch(url)).arrayBuffer());
-    const decoded = decodePng(png);
+    if (!output?.length) {
+      return { width: image.width, height: image.height, data: new Uint8ClampedArray(image.width * image.height) };
+    }
 
-    // The mask arrives as an image; collapse it to one byte per pixel.
+    // The model returns several views of the same result: two annotated
+    // previews, the mask, and its inverse. Pick by filename — relying on
+    // position silently grabbed the inverted mask, which looks like a
+    // segmenter that selects the background.
+    const maskUrl =
+      output.find((u) => u.endsWith("/mask.jpg") || u.endsWith("/mask.png")) ??
+      output[output.length - 1];
+    const decoded = await fetchImage(maskUrl);
+
     const data = new Uint8ClampedArray(decoded.width * decoded.height);
     for (let i = 0; i < data.length; i++) {
       data[i] = decoded.pixels[i * 4] > 127 ? 255 : 0;
@@ -186,7 +237,6 @@ export class StableDiffusionInpainter implements Inpainter {
     })) as string | string[];
 
     const url = Array.isArray(output) ? output[0] : output;
-    const png = Buffer.from(await (await fetch(url)).arrayBuffer());
-    return decodePng(png);
+    return fetchImage(url);
   }
 }

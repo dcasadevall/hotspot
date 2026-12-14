@@ -17,8 +17,8 @@ import { buildHotspots, type Progress } from "../pipeline/pipeline.js";
 import { decodePng, encodePng } from "../pipeline/png.js";
 import { fakeProviders } from "../providers/fake.js";
 import {
+  GroundedSamSegmenter,
   GroundingDinoLocator,
-  SamSegmenter,
   StableDiffusionInpainter,
 } from "../providers/replicate.js";
 import type { ImageRef, Mask, Providers } from "../providers/capabilities.js";
@@ -43,6 +43,9 @@ Without --real everything runs on deterministic fakes: no network, no cost.`);
   process.exit(0);
 }
 
+/** The object name currently being processed, needed by text-grounded models. */
+let lastTarget = "";
+
 function pickProviders(real: boolean): Providers {
   if (!real) return fakeProviders();
 
@@ -55,10 +58,23 @@ function pickProviders(real: boolean): Providers {
   // The analyst stays fake here: proposing phrases is a plain LLM call and
   // swapping it is a one-line change, while detection and segmentation are the
   // parts that actually need a hosted model.
+  // Grounded SAM needs the object name, which only becomes known per
+  // candidate. The wrapper rebinds it for each segment call, so the pipeline
+  // can keep treating segmentation as a plain capability.
+  const groundedSam = new GroundedSamSegmenter(token);
   return {
     ...fakeProviders(),
-    locator: new GroundingDinoLocator(token),
-    segmenter: new SamSegmenter(token),
+    locator: {
+      id: "replicate:grounding-dino",
+      locate: (input) => {
+        lastTarget = input.targetObject;
+        return new GroundingDinoLocator(token).locate(input);
+      },
+    },
+    segmenter: {
+      id: groundedSam.id,
+      segment: (input) => groundedSam.for(lastTarget).segment(input),
+    },
     inpainter: new StableDiffusionInpainter(token),
   };
 }

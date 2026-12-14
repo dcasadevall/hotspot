@@ -22,5 +22,8 @@
   },
   "bin": {
     "hotspot": "dist/src/cli/main.js"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
   }
 }
