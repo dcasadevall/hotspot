@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Proves the headline claim: the pipeline runs with no keys and no network.
+      - name: Runs without API keys
+        run: |
+          npm run build
+          node dist/src/cli/main.js \
+            --text examples/navigation.txt \
+            --image examples/scene.png \
+            --out /tmp/ci-out
+          test -f /tmp/ci-out/hotspots.json
